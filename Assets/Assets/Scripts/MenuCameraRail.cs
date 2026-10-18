@@ -1,6 +1,9 @@
 using System.Collections;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class MenuCameraRail : MonoBehaviour
 {
@@ -16,9 +19,10 @@ public class MenuCameraRail : MonoBehaviour
     public CinemachineSplineDolly dolly;
     public CinemachineCamera loopCam;
     public Room[] rooms;
-    public GameObject[] roomPanels;          // panel UI tiap ruangan (urutan sama dengan rooms)
+    public GameObject[] roomPanels;          // urutan sama dengan rooms
+    public Selectable[] firstSelected;       // tombol pertama tiap ruangan (untuk gamepad)
     public float moveDuration = 1.5f;
-    public float fadeDuration = 0.35f;       // lama fade UI
+    public float fadeDuration = 0.35f;
     public int startIndex = 0;
 
     int current = -1;
@@ -27,7 +31,6 @@ public class MenuCameraRail : MonoBehaviour
 
     void Start()
     {
-        // siapkan Canvas Group tiap panel
         groups = new CanvasGroup[roomPanels.Length];
         for (int i = 0; i < roomPanels.Length; i++)
         {
@@ -43,9 +46,35 @@ public class MenuCameraRail : MonoBehaviour
         current = startIndex;
         SetActiveCam(rooms[startIndex].insideCam);
 
-        // langsung pindah tanpa blend di awal game
         var brain = FindFirstObjectByType<CinemachineBrain>();
         if (brain != null) brain.ResetState();
+
+        StartCoroutine(SelectNextFrame(startIndex));
+    }
+
+    void Update()
+    {
+        if (isMoving) return;
+
+        // B (gamepad) atau Esc (keyboard) = kembali ke Home
+        if (current > 0)
+        {
+            bool back =
+                (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame) ||
+                (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame);
+            if (back) { GoTo(0); return; }
+        }
+
+        // Kalau pilihan hilang, pilih lagi saat stick / D-Pad digerakkan
+        if (current >= 0 && EventSystem.current != null &&
+            EventSystem.current.currentSelectedGameObject == null &&
+            Gamepad.current != null)
+        {
+            var pad = Gamepad.current;
+            bool moved = pad.leftStick.ReadValue().sqrMagnitude > 0.25f ||
+                         pad.dpad.ReadValue().sqrMagnitude > 0.25f;
+            if (moved) Select(current);
+        }
     }
 
     public void GoTo(int index)
@@ -58,16 +87,15 @@ public class MenuCameraRail : MonoBehaviour
     {
         isMoving = true;
 
-        // 0. UI ruangan asal memudar hilang
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
+
         yield return Fade(groups[current], 0f);
 
         loopCam.transform.rotation = rooms[current].doorLook.rotation;
-
-        // 1. Keluar ruangan -> kamera loop
         SetActiveCam(loopCam);
         yield return new WaitForSeconds(moveDuration);
 
-        // 2. Jalan di rel (arah terpendek)
         float from = dolly.CameraPosition;
         float to = rooms[target].doorPos;
         float delta = Mathf.Repeat(to - from + 0.5f, 1f) - 0.5f;
@@ -86,15 +114,13 @@ public class MenuCameraRail : MonoBehaviour
             yield return null;
         }
 
-        // 3. Masuk ruangan tujuan
         SetActiveCam(rooms[target].insideCam);
         yield return new WaitForSeconds(moveDuration);
 
         current = target;
-
-        // 4. UI ruangan tujuan muncul pelan
         yield return Fade(groups[target], 1f);
 
+        Select(target);
         isMoving = false;
     }
 
@@ -114,13 +140,25 @@ public class MenuCameraRail : MonoBehaviour
         SetGroup(g, targetAlpha);
     }
 
-    // set langsung, tombol hanya bisa diklik kalau terlihat penuh
     void SetGroup(CanvasGroup g, float alpha)
     {
         g.alpha = alpha;
         bool visible = alpha > 0.99f;
         g.interactable = visible;
         g.blocksRaycasts = visible;
+    }
+
+    IEnumerator SelectNextFrame(int i)
+    {
+        yield return null;
+        Select(i);
+    }
+
+    void Select(int i)
+    {
+        if (EventSystem.current != null && firstSelected != null &&
+            i >= 0 && i < firstSelected.Length && firstSelected[i] != null)
+            EventSystem.current.SetSelectedGameObject(firstSelected[i].gameObject);
     }
 
     void SetActiveCam(CinemachineCamera active)
