@@ -1,4 +1,5 @@
 using UnityEngine;
+using VehicleTest;
 
 public class Checkpoint : MonoBehaviour
 {
@@ -15,13 +16,21 @@ public class Checkpoint : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        // Memastikan hanya objek yang ber-Tag "Player" yang memicu Checkpoint
+        // Pemain (objek ber-Tag "Player")
         if (other.CompareTag("Player"))
         {
             if (lapManager != null)
             {
                 lapManager.PlayerPassedCheckpoint(checkpointIndex);
             }
+            return;
+        }
+
+        // Mobil AI (cari AICarController di objek itu atau parent-nya)
+        AICarController ai = other.GetComponentInParent<AICarController>();
+        if (ai != null)
+        {
+            ai.PassedCheckpoint(checkpointIndex);
         }
     }
 }

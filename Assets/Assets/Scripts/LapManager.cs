@@ -11,6 +11,7 @@ public class LapManager : MonoBehaviour
     public int currentLap = 1;
     public int nextRequiredCheckpoint = 0;
     public bool raceFinished = false;
+    public int finishPosition = 0; // Posisi akhir pemain (1 = juara)
 
     [Header("References")]
     public RaceManager raceManager;
@@ -54,7 +55,7 @@ public class LapManager : MonoBehaviour
 
     private void CompleteLap()
     {
-        Debug.Log($"🎉 LAP {currentLap} SELESAI!");
+        Debug.Log($"LAP {currentLap} SELESAI!");
 
         // Catat waktu lap ke RaceManager (untuk Best Lap)
         if (raceManager != null) raceManager.OnLapCompleted();
@@ -72,13 +73,21 @@ public class LapManager : MonoBehaviour
         else
         {
             raceFinished = true;
-            Debug.Log("🏁 FINISH! Balapan Selesai!");
+
+            // Catat posisi finish pemain (1 = juara)
+            finishPosition = (raceManager != null) ? raceManager.RegisterFinish("Kamu", true) : 1;
+            Debug.Log($"FINISH! Balapan selesai di posisi {finishPosition}");
 
             // Hentikan timer
             if (raceManager != null) raceManager.StopRace();
 
             if (popup != null)
-                popup.Show("FINISH!", Color.green, 3f, 1.5f);
+            {
+                if (finishPosition == 1)
+                    popup.Show("YOU WIN!", Color.green, 3f, 1.5f);
+                else
+                    popup.Show($"FINISH! POSISI {finishPosition}", new Color(1f, 0.6f, 0f), 3f, 1.5f);
+            }
 
             OnRaceFinished?.Invoke();
         }

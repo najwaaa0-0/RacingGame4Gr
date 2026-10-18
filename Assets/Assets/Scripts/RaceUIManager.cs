@@ -16,8 +16,8 @@ public class RaceUIManager : MonoBehaviour
     public GameObject finishPanel;
 
     [Header("Gamepad: tombol yang terpilih pertama")]
-    public Selectable pauseFirstButton;    // tombol Lanjut
-    public Selectable finishFirstButton;   // tombol Ulangi
+    public Selectable pauseFirstButton;    // tombol Resume
+    public Selectable finishFirstButton;   // tombol Restart
 
     [Header("Finish Texts")]
     public TMP_Text finalTimeText;
@@ -51,6 +51,9 @@ public class RaceUIManager : MonoBehaviour
     {
         if (isFinished) return;
 
+        // Masih hitungan 3-2-1: pause belum boleh dibuka
+        if (!isPaused && raceManager != null && !raceManager.raceStarted) return;
+
         bool pressed =
             (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
             (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
@@ -66,6 +69,11 @@ public class RaceUIManager : MonoBehaviour
     {
         isPaused = true;
         if (pausePanel != null) pausePanel.SetActive(true);
+
+        // sembunyikan teks hitungan yang mungkin masih tersisa
+        if (raceManager != null && raceManager.countdownText != null)
+            raceManager.countdownText.gameObject.SetActive(false);
+
         Time.timeScale = 0f;
         SelectButton(pauseFirstButton);
     }
@@ -107,10 +115,12 @@ public class RaceUIManager : MonoBehaviour
         SelectButton(finishFirstButton);
     }
 
+    // Hanya menyorot tombol kalau gamepad terhubung (mouse/keyboard tidak perlu)
     void SelectButton(Selectable button)
     {
-        if (button != null && EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(button.gameObject);
+        if (button == null || EventSystem.current == null) return;
+        if (Gamepad.current == null) return;
+        EventSystem.current.SetSelectedGameObject(button.gameObject);
     }
 
     public void RestartRace()

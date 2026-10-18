@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class CarTestController : MonoBehaviour
 {
+    [Header("Race")]
+    public RaceManager raceManager;   // kalau kosong, dicari otomatis
+
     [Header("Wheel Colliders")]
     public WheelCollider frontLeftWheel;
     public WheelCollider frontRightWheel;
@@ -29,9 +32,9 @@ public class CarTestController : MonoBehaviour
     public bool isBraking = false;
 
     [Header("Boost Settings")]
-    public float boostForce = 3000f;       // Dorongan tenaga instan
-    public float boostDuration = 2f;        // Durasi efek boost aktif
-    public float boostCooldown = 5f;        // Waktu tunggu sebelum bisa boost lagi
+    public float boostForce = 3000f;
+    public float boostDuration = 2f;
+    public float boostCooldown = 5f;
     public bool canBoost = true;
     public bool isBoosting = false;
 
@@ -43,7 +46,7 @@ public class CarTestController : MonoBehaviour
     public AudioSource engineAudioSource;
     public float minPitch = 0.8f;
     public float maxPitch = 2.5f;
-    public float maxReferenceSpeed = 40f; // Kecepatan dalam m/s
+    public float maxReferenceSpeed = 40f;
 
     [Header("SFX Settings")]
     public AudioSource sfxAudioSource;
@@ -60,33 +63,28 @@ public class CarTestController : MonoBehaviour
     private CarControls controls;
     private Rigidbody rb;
 
+    // Mobil boleh dikendalikan hanya kalau balapan sudah mulai
+    private bool RaceActive => raceManager == null || raceManager.raceStarted;
+
     private void Awake()
     {
         controls = new CarControls();
         rb = GetComponent<Rigidbody>();
+        if (raceManager == null)
+            raceManager = FindFirstObjectByType<RaceManager>();
     }
 
-    private void OnEnable()
-    {
-        controls.Enable();
-    }
-
-    private void OnDisable()
-    {
-        controls.Disable();
-    }
+    private void OnEnable()  { controls.Enable(); }
+    private void OnDisable() { controls.Disable(); }
 
     private void Start()
     {
-        // Jalankan audio mesin saat game dimulai
         if (engineAudioSource != null)
         {
             engineAudioSource.loop = true;
             engineAudioSource.playOnAwake = false;
             engineAudioSource.Play();
         }
-
-        Debug.Log("<color=cyan>[BOOST SYSTEM]</color> Sistem Siap! Tekan tombol Boost untuk mencoba.");
     }
 
     private void Update()
@@ -97,23 +95,18 @@ public class CarTestController : MonoBehaviour
             normalizedSpeed = Mathf.Clamp01(currentSpeedKmh / maxAeroSpeed);
         }
 
-        steerInput = controls.Driving.Steer.ReadValue<float>();
-        throttleInput = controls.Driving.Throttle.ReadValue<float>();
-        brakeInput = controls.Driving.Brake.ReadValue<float>();
+        bool active = RaceActive && Time.timeScale > 0f;
+
+        steerInput    = active ? controls.Driving.Steer.ReadValue<float>()    : 0f;
+        throttleInput = active ? controls.Driving.Throttle.ReadValue<float>() : 0f;
+        brakeInput    = active ? controls.Driving.Brake.ReadValue<float>()    : 0f;
 
         isBraking = brakeInput > 0.1f;
 
-        // Pemicu Boost menggunakan New Input System
-        if (controls.Driving.Boost.WasPressedThisFrame())
+        if (active && controls.Driving.Boost.WasPressedThisFrame())
         {
-            if (canBoost)
-            {
-                StartCoroutine(BoostRoutine());
-            }
-            else
-            {
-                Debug.LogWarning("<color=orange>[BOOST WARNING]</color> Boost masih COOLDOWN! Tunggu sebentar lagi.");
-            }
+            if (canBoost) StartCoroutine(BoostRoutine());
+            else Debug.LogWarning("<color=orange>[BOOST WARNING]</color> Boost masih COOLDOWN! Tunggu sebentar lagi.");
         }
 
         UpdateWheelVisuals();
@@ -131,44 +124,38 @@ public class CarTestController : MonoBehaviour
     private void ApplyMotor()
     {
         float appliedForce = motorTorque;
+        if (isBoosting) appliedForce += (boostForce * 0.5f);
 
-        // Tambahan torsi ekstra selama durasi boost berlangsung
-        if (isBoosting) 
-        {
-            appliedForce += (boostForce * 0.5f);
-        }
-
-        rearLeftWheel.motorTorque = throttleInput * appliedForce;
+        rearLeftWheel.motorTorque  = throttleInput * appliedForce;
         rearRightWheel.motorTorque = throttleInput * appliedForce;
     }
 
     private void ApplySteering()
     {
         float steerAngle = steerInput * maxSteerAngle;
-        frontLeftWheel.steerAngle = steerAngle;
+        frontLeftWheel.steerAngle  = steerAngle;
         frontRightWheel.steerAngle = steerAngle;
     }
 
     private void ApplyBraking()
     {
-        float currentBrake = brakeInput * brakeTorque;
-        frontLeftWheel.brakeTorque = currentBrake;
+        // Sebelum balapan mulai (countdown), mobil ditahan penuh
+        float currentBrake = RaceActive ? brakeInput * brakeTorque : brakeTorque;
+
+        frontLeftWheel.brakeTorque  = currentBrake;
         frontRightWheel.brakeTorque = currentBrake;
-        rearLeftWheel.brakeTorque = currentBrake;
-        rearRightWheel.brakeTorque = currentBrake;
+        rearLeftWheel.brakeTorque   = currentBrake;
+        rearRightWheel.brakeTorque  = currentBrake;
     }
 
-    // --- FITUR AUDIO MESIN ---
     private void UpdateEngineAudio()
     {
         if (engineAudioSource == null || rb == null) return;
 
-        float currentSpeedMPS = rb.linearVelocity.magnitude;
-        float speedRatio = Mathf.Clamp01(currentSpeedMPS / maxReferenceSpeed);
+        float speedRatio = Mathf.Clamp01(rb.linearVelocity.magnitude / maxReferenceSpeed);
         engineAudioSource.pitch = Mathf.Lerp(minPitch, maxPitch, speedRatio);
     }
 
-    // --- FITUR SFX TABRAKAN ---
     private void OnCollisionEnter(Collision collision)
     {
         if (collision.relativeVelocity.magnitude > minCollisionForce &&
@@ -178,57 +165,46 @@ public class CarTestController : MonoBehaviour
         }
     }
 
-    // --- FITUR TIRE SMOKE VFX ---
     private void UpdateTireSmoke()
     {
         if (tireSmokeLeft == null || tireSmokeRight == null || rb == null) return;
 
-        // Asap muncul jika sedang mengerem/handbrake DAN mobil sedang melaju
         bool shouldEmit = isBraking && rb.linearVelocity.magnitude > 3f;
 
         if (shouldEmit)
         {
-            if (!tireSmokeLeft.isPlaying) tireSmokeLeft.Play();
+            if (!tireSmokeLeft.isPlaying)  tireSmokeLeft.Play();
             if (!tireSmokeRight.isPlaying) tireSmokeRight.Play();
         }
         else
         {
-            if (tireSmokeLeft.isPlaying) tireSmokeLeft.Stop();
+            if (tireSmokeLeft.isPlaying)  tireSmokeLeft.Stop();
             if (tireSmokeRight.isPlaying) tireSmokeRight.Stop();
         }
     }
 
-    // --- FITUR BOOST COROUTINE (Sistem Boost + Cooldown + Himbauan Console) ---
     public IEnumerator BoostRoutine()
     {
         canBoost = false;
         isBoosting = true;
 
-        Debug.Log($"<color=green>[BOOST AKTIF!]</color> Mobil terdorong! Durasi: {boostDuration} detik.");
+        Debug.Log($"<color=green>[BOOST AKTIF!]</color> Durasi: {boostDuration} detik.");
 
-        // 1. Berikan dorongan fisik instan ke depan
         if (rb != null)
-        {
             rb.AddForce(transform.forward * boostForce, ForceMode.Impulse);
-        }
 
-        // 2. Mainkan Visual VFX & Suara SFX Boost
         if (boostParticles != null) boostParticles.Play();
         if (sfxAudioSource != null && boostSFX != null) sfxAudioSource.PlayOneShot(boostSFX);
 
-        // 3. Tunggu hingga durasi boost selesai
         yield return new WaitForSeconds(boostDuration);
 
         isBoosting = false;
         if (boostParticles != null) boostParticles.Stop();
 
-        Debug.Log($"<color=yellow>[BOOST HABIS]</color> Memulai Cooldown selama {boostCooldown} detik...");
-
-        // 4. Proses Cooldown (tunggu sebelum bisa menekan boost lagi)
         yield return new WaitForSeconds(boostCooldown);
 
         canBoost = true;
-        Debug.Log("<color=cyan>[BOOST SIAP!]</color> Cooldown selesai! Kamu bisa Boost lagi sekarang.");
+        Debug.Log("<color=cyan>[BOOST SIAP!]</color> Cooldown selesai.");
     }
 
     private void UpdateWheelVisuals()

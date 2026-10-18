@@ -50,6 +50,14 @@ namespace VehicleTest
         public float nodeDistanceThreshold = 6f;
         [Tooltip("Tambahan jarak sampai waypoint per m/s kecepatan")]
         public float nodeDistanceSpeedFactor = 0.4f;
+        [Tooltip("Geser jalur ke kiri/kanan (meter) supaya banyak AI tidak bertumpuk. Contoh: -3, 0, 3")]
+        public float laneOffset = 0f;
+
+        [Header("Race Progress (Read Only)")]
+        public string racerName = "AI 1";
+        public int currentLap = 1;
+        public int nextCheckpoint = 0;
+        public bool finished = false;
 
         private Transform[] waypoints;
         private int currentWaypointIndex = 0;
@@ -59,6 +67,7 @@ namespace VehicleTest
         private float steerInput;
         private Rigidbody rb;
         private RaceManager raceManager;
+        private LapManager lapManager;
         private float stuckTimer;
         private float reverseTimer;
 
@@ -86,6 +95,7 @@ namespace VehicleTest
             GetWaypoints();
             // Cari sekali saja, jangan tiap frame
             raceManager = FindFirstObjectByType<RaceManager>();
+            lapManager = FindFirstObjectByType<LapManager>();
         }
 
         void GetWaypoints()
@@ -121,16 +131,47 @@ namespace VehicleTest
             return best;
         }
 
+        // Dipanggil oleh Checkpoint.cs saat mobil AI melewati checkpoint
+        public void PassedCheckpoint(int index)
+        {
+            if (finished || lapManager == null) return;
+            if (index != nextCheckpoint) return; // urutan harus benar
+
+            nextCheckpoint++;
+            if (nextCheckpoint >= lapManager.totalCheckpoints)
+            {
+                nextCheckpoint = 0;
+
+                if (currentLap >= lapManager.totalLaps)
+                {
+                    finished = true;
+                    if (raceManager != null) raceManager.RegisterFinish(racerName, false);
+                    Debug.Log($"{racerName} FINISH!");
+                }
+                else
+                {
+                    currentLap++;
+                }
+            }
+        }
+
         void Update()
         {
             if (raceManager != null && !raceManager.raceStarted)
             {
-                // Rem tangan aktif sebelum balapan mulai
+                // Rem tangan aktif sebelum balapan mulai (atau setelah balapan dihentikan)
                 throttleInput = 0f;
                 brakeInput = 1f;
                 steerInput = 0f;
                 stuckTimer = 0f;
                 reverseTimer = 0f;
+            }
+            else if (finished)
+            {
+                // Sudah finish: lepas gas, rem pelan sampai berhenti
+                throttleInput = 0f;
+                brakeInput = 0.5f;
+                steerInput = 0f;
             }
             else
             {
@@ -154,7 +195,14 @@ namespace VehicleTest
             float speed = CurrentSpeed;
 
             Transform target = waypoints[currentWaypointIndex];
-            Vector3 local = transform.InverseTransformPoint(target.position);
+
+            // Geser target ke samping sesuai laneOffset (arah jalur = waypoint saat ini ke berikutnya)
+            Vector3 nextPos = waypoints[(currentWaypointIndex + 1) % waypoints.Length].position;
+            Vector3 dir = (nextPos - target.position).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, dir);
+            Vector3 targetPos = target.position + side * laneOffset;
+
+            Vector3 local = transform.InverseTransformPoint(targetPos);
 
             // Abaikan beda tinggi supaya jarak dan sudut tidak terpengaruh sumbu Y
             local.y = 0f;

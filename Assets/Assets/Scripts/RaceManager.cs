@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 
 public class RaceManager : MonoBehaviour
@@ -15,6 +16,10 @@ public class RaceManager : MonoBehaviour
     [Header("Lap Timing")]
     public float bestLapTime = Mathf.Infinity;
     private float currentLapTime = 0f;
+
+    [Header("Hasil Balapan (Read Only)")]
+    public List<string> finishOrder = new List<string>();
+    public int playerPosition = 0;
 
     void Start()
     {
@@ -64,6 +69,19 @@ public class RaceManager : MonoBehaviour
     public void StopRace()
     {
         raceStarted = false;
+    }
+
+    // Dipanggil saat pemain atau AI menyentuh garis finish di lap terakhir.
+    // Mengembalikan posisi finish (1 = juara).
+    public int RegisterFinish(string racerName, bool isPlayer)
+    {
+        finishOrder.Add(racerName);
+        int position = finishOrder.Count;
+
+        if (isPlayer) playerPosition = position;
+
+        Debug.Log($"{racerName} finish di posisi {position}");
+        return position;
     }
 
     public string FormatTime(float time)
