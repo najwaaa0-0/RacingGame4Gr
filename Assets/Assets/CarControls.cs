@@ -90,12 +90,12 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
     ""maps"": [
         {
             ""name"": ""Driving"",
-            ""id"": ""f0813782-1503-46e0-bdad-d7125fb61d87"",
+            ""id"": ""8f02cf26-41c9-462c-b9da-106747970f8b"",
             ""actions"": [
                 {
                     ""name"": ""Steer"",
                     ""type"": ""Value"",
-                    ""id"": ""78b49bb3-b0b6-4701-9b3b-c1c1394f39c3"",
+                    ""id"": ""bbd39bf1-8695-4089-b18d-730daef75f61"",
                     ""expectedControlType"": ""Axis"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -104,7 +104,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 {
                     ""name"": ""Throttle"",
                     ""type"": ""Value"",
-                    ""id"": ""5a3983ed-6e13-4c6e-887c-4f43a5e827c2"",
+                    ""id"": ""018dfb66-e0ee-47c7-bfd1-a9308cfc1870"",
                     ""expectedControlType"": ""Axis"",
                     ""processors"": """",
                     ""interactions"": """",
@@ -113,7 +113,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 {
                     ""name"": ""Brake"",
                     ""type"": ""Button"",
-                    ""id"": ""d16efb6b-5168-400a-a247-859af3703c5f"",
+                    ""id"": ""d1587a63-8f04-4383-858e-125c1a1a10ce"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -122,7 +122,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 {
                     ""name"": ""Handbrake"",
                     ""type"": ""Button"",
-                    ""id"": ""61afaff3-12fe-48f0-8275-361fccbb653f"",
+                    ""id"": ""3fe490e5-4abd-46ea-b262-9d5b815293e2"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -131,7 +131,16 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 {
                     ""name"": ""Boost"",
                     ""type"": ""Button"",
-                    ""id"": ""34270d23-8d67-426b-a418-32dff8b65637"",
+                    ""id"": ""90264489-94b0-4c5b-b686-e0ebe63aa88a"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Pause"",
+                    ""type"": ""Button"",
+                    ""id"": ""65440570-1188-4102-98c8-d80484b6f019"",
                     ""expectedControlType"": """",
                     ""processors"": """",
                     ""interactions"": """",
@@ -141,7 +150,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
             ""bindings"": [
                 {
                     ""name"": ""1D Axis"",
-                    ""id"": ""03f44402-83f2-4899-9154-741450362458"",
+                    ""id"": ""54dde4a8-44b9-46c4-be40-bbd7a4a94599"",
                     ""path"": ""1DAxis"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -152,7 +161,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""negative"",
-                    ""id"": ""27b9e349-cf24-4a24-ad3e-a838460fc2f4"",
+                    ""id"": ""6b3279be-2cb7-4088-97a7-6c6e20eace45"",
                     ""path"": ""<Keyboard>/a"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -163,7 +172,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""positive"",
-                    ""id"": ""93391589-c46b-49e1-a0bc-cd9ed43b98bc"",
+                    ""id"": ""dc55fd4d-67a0-45eb-a88c-9e56a173e16c"",
                     ""path"": ""<Keyboard>/d"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -174,7 +183,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""d176d669-0fbf-4f9f-8cca-2b7cfa5f8979"",
+                    ""id"": ""87a7f725-7297-426d-9cd9-d6c7dbfd62ae"",
                     ""path"": ""<Gamepad>/leftStick/x"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -185,7 +194,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""1D Axis"",
-                    ""id"": ""46ebcfde-28a8-45c6-ba9e-564c619eb255"",
+                    ""id"": ""5d5cdff2-7565-43a1-9c03-2b35c3a92e7e"",
                     ""path"": ""1DAxis"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -196,7 +205,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""negative"",
-                    ""id"": ""140a551b-b242-49a2-b039-ef4590b205dd"",
+                    ""id"": ""fca3e796-7684-4d39-b1dd-6c9e409ea314"",
                     ""path"": ""<Keyboard>/s"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -207,7 +216,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""positive"",
-                    ""id"": ""6a902f5e-db5c-4846-9065-82eb5468cc47"",
+                    ""id"": ""6ed73ab4-4722-4a2c-805d-7ac0d5cc4794"",
                     ""path"": ""<Keyboard>/w"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -218,7 +227,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""1D Axis"",
-                    ""id"": ""5812e72c-6043-473a-8783-4b1cebab821a"",
+                    ""id"": ""47abffd1-7f7e-46a9-af20-ea982dd12b70"",
                     ""path"": ""1DAxis"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -229,7 +238,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""negative"",
-                    ""id"": ""085b3923-8fcc-4252-b6d3-590d6b6c45dc"",
+                    ""id"": ""d5c5ed54-4920-42dd-82de-41bdf153546e"",
                     ""path"": ""<Gamepad>/leftTrigger"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -240,7 +249,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": ""positive"",
-                    ""id"": ""233488cb-fe4e-4cdb-9200-0ea7dc6dbedd"",
+                    ""id"": ""1934e01a-a9b4-4ed4-bb8c-5207f201d043"",
                     ""path"": ""<Gamepad>/rightTrigger"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -251,7 +260,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""9932af71-dbe9-4939-b643-be47ed89be80"",
+                    ""id"": ""4ae52049-82b9-4c70-b8ad-7eda46d8a07c"",
                     ""path"": ""<Keyboard>/space"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -262,7 +271,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""aa501edd-35a5-4411-b233-17903cdf1d94"",
+                    ""id"": ""ffc9c7d6-03ae-4733-8fc9-db5e133c5284"",
                     ""path"": ""<Gamepad>/buttonSouth"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -273,8 +282,8 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""8f17865b-0e42-48f0-9046-e7e2171fb227"",
-                    ""path"": ""<Keyboard>/leftShift"",
+                    ""id"": ""5a0056b8-2af6-4da0-a683-c2f9213c3687"",
+                    ""path"": ""<Keyboard>/leftCtrl"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
@@ -284,7 +293,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""c5fe6848-c27e-43c2-a1aa-eacc131dc359"",
+                    ""id"": ""941d892f-afd6-4aac-a620-3c3314da4880"",
                     ""path"": ""<Gamepad>/buttonWest"",
                     ""interactions"": """",
                     ""processors"": """",
@@ -295,8 +304,8 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""7c4ef417-2258-4c60-a1a5-066ef246de9c"",
-                    ""path"": ""<Keyboard>/space"",
+                    ""id"": ""c25ee6d4-1b74-428e-9bbb-71ba421aa537"",
+                    ""path"": ""<Keyboard>/leftShift"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
@@ -306,12 +315,34 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
-                    ""id"": ""3a926f37-bdc6-4f22-a86e-7541cdd299c1"",
-                    ""path"": ""<Keyboard>/leftCtrl"",
+                    ""id"": ""5c116ddb-b0b1-44e6-8e12-a0fc83a49421"",
+                    ""path"": ""<Gamepad>/buttonEast"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""Boost"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""962b88ee-5d53-4b2f-9ae9-97b872fb5015"",
+                    ""path"": ""<Keyboard>/escape"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Pause"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""9249923f-c002-4936-8377-920aa288f815"",
+                    ""path"": ""<Gamepad>/start"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Pause"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -327,6 +358,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
         m_Driving_Brake = m_Driving.FindAction("Brake", throwIfNotFound: true);
         m_Driving_Handbrake = m_Driving.FindAction("Handbrake", throwIfNotFound: true);
         m_Driving_Boost = m_Driving.FindAction("Boost", throwIfNotFound: true);
+        m_Driving_Pause = m_Driving.FindAction("Pause", throwIfNotFound: true);
     }
 
     ~@CarControls()
@@ -412,6 +444,7 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Driving_Brake;
     private readonly InputAction m_Driving_Handbrake;
     private readonly InputAction m_Driving_Boost;
+    private readonly InputAction m_Driving_Pause;
     /// <summary>
     /// Provides access to input actions defined in input action map "Driving".
     /// </summary>
@@ -443,6 +476,10 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Driving/Boost".
         /// </summary>
         public InputAction @Boost => m_Wrapper.m_Driving_Boost;
+        /// <summary>
+        /// Provides access to the underlying input action "Driving/Pause".
+        /// </summary>
+        public InputAction @Pause => m_Wrapper.m_Driving_Pause;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -484,6 +521,9 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
             @Boost.started += instance.OnBoost;
             @Boost.performed += instance.OnBoost;
             @Boost.canceled += instance.OnBoost;
+            @Pause.started += instance.OnPause;
+            @Pause.performed += instance.OnPause;
+            @Pause.canceled += instance.OnPause;
         }
 
         /// <summary>
@@ -510,6 +550,9 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
             @Boost.started -= instance.OnBoost;
             @Boost.performed -= instance.OnBoost;
             @Boost.canceled -= instance.OnBoost;
+            @Pause.started -= instance.OnPause;
+            @Pause.performed -= instance.OnPause;
+            @Pause.canceled -= instance.OnPause;
         }
 
         /// <summary>
@@ -585,5 +628,12 @@ public partial class @CarControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnBoost(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Pause" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnPause(InputAction.CallbackContext context);
     }
 }
