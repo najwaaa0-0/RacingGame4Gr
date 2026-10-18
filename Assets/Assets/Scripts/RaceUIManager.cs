@@ -1,5 +1,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using TMPro;
 
 public class RaceUIManager : MonoBehaviour
@@ -12,12 +15,16 @@ public class RaceUIManager : MonoBehaviour
     public GameObject pausePanel;
     public GameObject finishPanel;
 
+    [Header("Gamepad: tombol yang terpilih pertama")]
+    public Selectable pauseFirstButton;    // tombol Lanjut
+    public Selectable finishFirstButton;   // tombol Ulangi
+
     [Header("Finish Texts")]
     public TMP_Text finalTimeText;
     public TMP_Text finalBestLapText;
 
     [Header("Pengaturan")]
-    public string mainMenuSceneName = "";
+    public string mainMenuSceneName = "DemoScene";
     public float finishDelay = 2f;
 
     private bool isPaused = false;
@@ -44,7 +51,11 @@ public class RaceUIManager : MonoBehaviour
     {
         if (isFinished) return;
 
-        if (Input.GetKeyDown(KeyCode.Escape))
+        bool pressed =
+            (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
+            (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
+
+        if (pressed)
         {
             if (isPaused) Resume();
             else Pause();
@@ -56,6 +67,7 @@ public class RaceUIManager : MonoBehaviour
         isPaused = true;
         if (pausePanel != null) pausePanel.SetActive(true);
         Time.timeScale = 0f;
+        SelectButton(pauseFirstButton);
     }
 
     public void Resume()
@@ -63,6 +75,8 @@ public class RaceUIManager : MonoBehaviour
         isPaused = false;
         if (pausePanel != null) pausePanel.SetActive(false);
         Time.timeScale = 1f;
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(null);
     }
 
     void HandleRaceFinished()
@@ -90,6 +104,13 @@ public class RaceUIManager : MonoBehaviour
         }
 
         Time.timeScale = 0f;
+        SelectButton(finishFirstButton);
+    }
+
+    void SelectButton(Selectable button)
+    {
+        if (button != null && EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(button.gameObject);
     }
 
     public void RestartRace()
@@ -101,19 +122,6 @@ public class RaceUIManager : MonoBehaviour
     public void BackToMenu()
     {
         Time.timeScale = 1f;
-        if (!string.IsNullOrEmpty(mainMenuSceneName))
-            SceneManager.LoadScene(mainMenuSceneName);
-        else
-            QuitGame();
-    }
-
-    public void QuitGame()
-    {
-        Time.timeScale = 1f;
-#if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-#else
-        Application.Quit();
-#endif
+        SceneManager.LoadScene(mainMenuSceneName);
     }
 }
