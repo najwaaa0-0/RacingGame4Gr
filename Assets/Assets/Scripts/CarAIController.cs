@@ -21,12 +21,35 @@ namespace VehicleTest
         public float motorTorque = 1200f;
         public float brakeTorque = 3000f;
         public float maxSteerAngle = 30f;
-        [Tooltip("Batas sudut belok (0-1) di mana AI mulai mengerem saat belok tajam")]
-        public float brakeAngleThreshold = 0.3f;
+
+        [Header("AI Tuning")]
+        [Tooltip("Kecepatan maksimal di jalan lurus (m/s). 25 m/s = 90 km/jam")]
+        public float maxSpeed = 35f;
+        [Tooltip("Kecepatan target di tikungan paling tajam (m/s)")]
+        public float maxCornerSpeed = 16f;
+        [Tooltip("Semakin besar, setir semakin cepat merespons. Semakin kecil, semakin halus")]
+        public float steerSmoothing = 5f;
+        [Tooltip("Toleransi kelebihan kecepatan sebelum rem aktif (m/s)")]
+        public float speedTolerance = 2f;
+        [Tooltip("Pembagi kekuatan rem. Semakin besar, rem semakin lembut")]
+        public float brakeSoftness = 10f;
+        [Tooltip("Kurva kelambatan di tikungan. 1 = linear, 2 = baru melambat banyak di tikungan tajam")]
+        public float cornerCurve = 2f;
+
+        [Header("Anti Stuck")]
+        [Tooltip("Di bawah kecepatan ini (m/s) saat gas dianggap macet")]
+        public float stuckSpeedThreshold = 1.5f;
+        [Tooltip("Berapa detik macet sebelum mundur")]
+        public float stuckTime = 2.5f;
+        [Tooltip("Berapa detik mundur")]
+        public float reverseTime = 1.5f;
 
         [Header("AI Waypoint Target")]
-        public Transform waypointContainer; 
-        public float nodeDistanceThreshold = 6f; 
+        public Transform waypointContainer;
+        [Tooltip("Jarak minimal untuk dianggap sampai di waypoint")]
+        public float nodeDistanceThreshold = 6f;
+        [Tooltip("Tambahan jarak sampai waypoint per m/s kecepatan")]
+        public float nodeDistanceSpeedFactor = 0.4f;
 
         private Transform[] waypoints;
         private int currentWaypointIndex = 0;
@@ -35,17 +58,34 @@ namespace VehicleTest
         private float brakeInput;
         private float steerInput;
         private Rigidbody rb;
+        private RaceManager raceManager;
+        private float stuckTimer;
+        private float reverseTimer;
+
+        private float CurrentSpeed
+        {
+            get
+            {
+#if UNITY_6000_0_OR_NEWER
+                return rb.linearVelocity.magnitude;
+#else
+                return rb.velocity.magnitude;
+#endif
+            }
+        }
 
         void Awake()
         {
             rb = GetComponent<Rigidbody>();
-            // Menurunkan Center of Mass lebih rendah agar tidak mudah terbalik/tergelincir
+            // Menurunkan Center of Mass agar tidak mudah terbalik/tergelincir
             rb.centerOfMass = new Vector3(0f, -0.7f, 0f);
         }
 
         void Start()
         {
             GetWaypoints();
+            // Cari sekali saja, jangan tiap frame
+            raceManager = FindFirstObjectByType<RaceManager>();
         }
 
         void GetWaypoints()
@@ -58,20 +98,46 @@ namespace VehicleTest
             {
                 waypoints[i] = waypointContainer.GetChild(i);
             }
+
+            // Mulai dari waypoint terdekat, bukan selalu dari index 0
+            currentWaypointIndex = GetClosestWaypointIndex();
+        }
+
+        int GetClosestWaypointIndex()
+        {
+            if (waypoints == null || waypoints.Length == 0) return 0;
+
+            int best = 0;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < waypoints.Length; i++)
+            {
+                float d = (waypoints[i].position - transform.position).sqrMagnitude;
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    best = i;
+                }
+            }
+            return best;
         }
 
         void Update()
         {
-            RaceManager raceManager = FindFirstObjectByType<RaceManager>();
             if (raceManager != null && !raceManager.raceStarted)
             {
+                // Rem tangan aktif sebelum balapan mulai
                 throttleInput = 0f;
-                brakeInput = 1f; // Rem tangan aktif sebelum balapan mulai
+                brakeInput = 1f;
                 steerInput = 0f;
-                return;
+                stuckTimer = 0f;
+                reverseTimer = 0f;
+            }
+            else
+            {
+                CalculateAISteeringAndThrottle();
             }
 
-            CalculateAISteeringAndThrottle();
+            // Mesh roda tetap di-update meski balapan belum mulai
             UpdateWheelMeshes();
         }
 
@@ -85,28 +151,77 @@ namespace VehicleTest
         {
             if (waypoints == null || waypoints.Length == 0) return;
 
-            Transform targetWaypoint = waypoints[currentWaypointIndex];
-            Vector3 relativeVector = transform.InverseTransformPoint(targetWaypoint.position);
+            float speed = CurrentSpeed;
 
-            // Hitung sudut kemudi (-1 sampai 1)
-            steerInput = (relativeVector.x / relativeVector.magnitude);
+            Transform target = waypoints[currentWaypointIndex];
+            Vector3 local = transform.InverseTransformPoint(target.position);
 
-            // LOGIKA PENGEREMAN TIKUNGAN:
-            // Jika AI harus berbelok tajam (steerInput lebih dari threshold), kurangi gas dan rem!
-            float turnAbs = Mathf.Abs(steerInput);
-            if (turnAbs > brakeAngleThreshold)
+            // Abaikan beda tinggi supaya jarak dan sudut tidak terpengaruh sumbu Y
+            local.y = 0f;
+
+            // --- STEERING ---
+            // Sudut ke target dalam derajat, lalu dibagi sudut setir maksimal
+            float angle = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+            float targetSteer = Mathf.Clamp(angle / maxSteerAngle, -1f, 1f);
+
+            // Haluskan supaya setir tidak loncat-loncat
+            steerInput = Mathf.Lerp(steerInput, targetSteer, Time.deltaTime * steerSmoothing);
+
+            // --- KECEPATAN ---
+            // Makin tajam tikungan, makin rendah kecepatan targetnya
+            float turn = Mathf.Pow(Mathf.Abs(targetSteer), cornerCurve);
+            float desiredSpeed = Mathf.Lerp(maxSpeed, maxCornerSpeed, turn);
+
+            if (speed > desiredSpeed + speedTolerance)
             {
-                throttleInput = 0.1f; // Turunkan gas
-                brakeInput = turnAbs; // Berikan rem proporsional sesuai tajamnya tikungan
+                // Terlalu cepat: lepas gas dan rem lembut
+                throttleInput = 0f;
+                brakeInput = Mathf.Clamp01((speed - desiredSpeed) / brakeSoftness);
+            }
+            else if (speed > desiredSpeed)
+            {
+                // Sedikit kelebihan: cukup lepas gas
+                throttleInput = 0f;
+                brakeInput = 0f;
             }
             else
             {
-                throttleInput = 1f;   // Gas penuh jika jalan lurus
-                brakeInput = 0f;     // Lepas rem
+                throttleInput = 1f;
+                brakeInput = 0f;
             }
 
-            // Pindah ke waypoint berikutnya jika sudah dekat
-            if (relativeVector.magnitude < nodeDistanceThreshold)
+            // --- ANTI STUCK ---
+            if (reverseTimer > 0f)
+            {
+                // Mundur sambil setir berlawanan supaya lepas dari tabrakan
+                reverseTimer -= Time.deltaTime;
+                throttleInput = -1f;
+                brakeInput = 0f;
+                steerInput = -targetSteer;
+            }
+            else
+            {
+                if (throttleInput > 0.5f && speed < stuckSpeedThreshold)
+                    stuckTimer += Time.deltaTime;
+                else
+                    stuckTimer = 0f;
+
+                if (stuckTimer >= stuckTime)
+                {
+                    stuckTimer = 0f;
+                    reverseTimer = reverseTime;
+                }
+            }
+
+            // --- PINDAH WAYPOINT ---
+            // Threshold makin besar kalau mobil makin kencang
+            float threshold = nodeDistanceThreshold + speed * nodeDistanceSpeedFactor;
+
+            // Pindah kalau sudah dekat, atau waypoint sudah terlewat (ada di belakang)
+            bool closeEnough = local.magnitude < threshold;
+            bool passed = local.z < 0f && local.magnitude < threshold * 2f;
+
+            if (closeEnough || passed)
             {
                 currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
             }
@@ -114,12 +229,12 @@ namespace VehicleTest
 
         void HandleMotor()
         {
-            // Aplikasikan Gas
+            // Gas ke roda belakang
             float torque = throttleInput * motorTorque;
             rearLeftCollider.motorTorque = torque;
             rearRightCollider.motorTorque = torque;
 
-            // Aplikasikan Rem ke keempat roda
+            // Rem ke keempat roda
             float currentBrake = brakeInput * brakeTorque;
             frontLeftCollider.brakeTorque = currentBrake;
             frontRightCollider.brakeTorque = currentBrake;
@@ -171,6 +286,13 @@ namespace VehicleTest
                 {
                     Gizmos.DrawLine(currentPoint.position, nextPoint.position);
                 }
+            }
+
+            // Garis dari mobil ke waypoint target (saat Play)
+            if (Application.isPlaying && waypoints != null && waypoints.Length > 0)
+            {
+                Gizmos.color = Color.green;
+                Gizmos.DrawLine(transform.position, waypoints[currentWaypointIndex].position);
             }
         }
     }

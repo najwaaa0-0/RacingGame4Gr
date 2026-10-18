@@ -8,32 +8,46 @@ public class MenuCameraRail : MonoBehaviour
     public class Room
     {
         public string name;
-        [Range(0f, 1f)] public float doorPos;   // posisi di spline (depan pintu)
-        public Transform doorLook;              // titik yang dilihat saat di jalur
-        public CinemachineCamera insideCam;     // kamera di dalam ruangan
+        [Range(0f, 1f)] public float doorPos;
+        public Transform doorLook;           // rotasinya dipakai sebagai arah kamera
+        public CinemachineCamera insideCam;
     }
 
     public CinemachineSplineDolly dolly;
     public CinemachineCamera loopCam;
-    public Transform lookTarget;
     public Room[] rooms;
-    public GameObject[] roomPanels;   // panel UI tiap ruangan (urutan sama dengan rooms)
+    public GameObject[] roomPanels;          // panel UI tiap ruangan (urutan sama dengan rooms)
     public float moveDuration = 1.5f;
+    public float fadeDuration = 0.35f;       // lama fade UI
     public int startIndex = 0;
 
     int current = -1;
     bool isMoving;
+    CanvasGroup[] groups;
 
     void Start()
     {
+        // siapkan Canvas Group tiap panel
+        groups = new CanvasGroup[roomPanels.Length];
+        for (int i = 0; i < roomPanels.Length; i++)
+        {
+            roomPanels[i].SetActive(true);
+            var g = roomPanels[i].GetComponent<CanvasGroup>();
+            if (g == null) g = roomPanels[i].AddComponent<CanvasGroup>();
+            groups[i] = g;
+            SetGroup(g, i == startIndex ? 1f : 0f);
+        }
+
         dolly.CameraPosition = rooms[startIndex].doorPos;
-        lookTarget.position = rooms[startIndex].doorLook.position;
+        loopCam.transform.rotation = rooms[startIndex].doorLook.rotation;
         current = startIndex;
         SetActiveCam(rooms[startIndex].insideCam);
-        ShowPanel(startIndex);
+
+        // langsung pindah tanpa blend di awal game
+        var brain = FindFirstObjectByType<CinemachineBrain>();
+        if (brain != null) brain.ResetState();
     }
 
-    // Dipanggil dari tombol UI
     public void GoTo(int index)
     {
         if (isMoving || index == current) return;
@@ -43,7 +57,11 @@ public class MenuCameraRail : MonoBehaviour
     IEnumerator Travel(int target)
     {
         isMoving = true;
-        ShowPanel(-1);                       // sembunyikan semua UI
+
+        // 0. UI ruangan asal memudar hilang
+        yield return Fade(groups[current], 0f);
+
+        loopCam.transform.rotation = rooms[current].doorLook.rotation;
 
         // 1. Keluar ruangan -> kamera loop
         SetActiveCam(loopCam);
@@ -54,8 +72,8 @@ public class MenuCameraRail : MonoBehaviour
         float to = rooms[target].doorPos;
         float delta = Mathf.Repeat(to - from + 0.5f, 1f) - 0.5f;
 
-        Vector3 lookFrom = lookTarget.position;
-        Vector3 lookTo = rooms[target].doorLook.position;
+        Quaternion rotFrom = loopCam.transform.rotation;
+        Quaternion rotTo = rooms[target].doorLook.rotation;
 
         float dur = moveDuration * Mathf.Max(0.5f, Mathf.Abs(delta) * 4f);
         float t = 0f;
@@ -64,7 +82,7 @@ public class MenuCameraRail : MonoBehaviour
             t += Time.deltaTime / dur;
             float e = Mathf.SmoothStep(0f, 1f, t);
             dolly.CameraPosition = Mathf.Repeat(from + delta * e, 1f);
-            lookTarget.position = Vector3.Lerp(lookFrom, lookTo, e);
+            loopCam.transform.rotation = Quaternion.Slerp(rotFrom, rotTo, e);
             yield return null;
         }
 
@@ -73,8 +91,36 @@ public class MenuCameraRail : MonoBehaviour
         yield return new WaitForSeconds(moveDuration);
 
         current = target;
-        ShowPanel(target);                   // munculkan UI ruangan
+
+        // 4. UI ruangan tujuan muncul pelan
+        yield return Fade(groups[target], 1f);
+
         isMoving = false;
+    }
+
+    IEnumerator Fade(CanvasGroup g, float targetAlpha)
+    {
+        g.interactable = false;
+        g.blocksRaycasts = false;
+
+        float start = g.alpha;
+        float t = 0f;
+        while (t < 1f)
+        {
+            t += Time.deltaTime / fadeDuration;
+            g.alpha = Mathf.Lerp(start, targetAlpha, t);
+            yield return null;
+        }
+        SetGroup(g, targetAlpha);
+    }
+
+    // set langsung, tombol hanya bisa diklik kalau terlihat penuh
+    void SetGroup(CanvasGroup g, float alpha)
+    {
+        g.alpha = alpha;
+        bool visible = alpha > 0.99f;
+        g.interactable = visible;
+        g.blocksRaycasts = visible;
     }
 
     void SetActiveCam(CinemachineCamera active)
@@ -82,11 +128,5 @@ public class MenuCameraRail : MonoBehaviour
         loopCam.Priority = 0;
         foreach (var r in rooms) r.insideCam.Priority = 0;
         active.Priority = 10;
-    }
-
-    void ShowPanel(int index)
-    {
-        for (int i = 0; i < roomPanels.Length; i++)
-            roomPanels[i].SetActive(i == index);
     }
 }
