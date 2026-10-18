@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
+using VehicleTest;
 
 public class RaceUIManager : MonoBehaviour
 {
@@ -20,8 +21,17 @@ public class RaceUIManager : MonoBehaviour
     public Selectable finishFirstButton;   // tombol Restart
 
     [Header("Finish Texts")]
+    public TMP_Text finishTitleText;       // "YOU WIN!" / "PODIUM!" / "KALAH"
+    public TMP_Text finishSubtitleText;    // kalimat penyemangat
+    public TMP_Text finalPositionText;     // "Posisi 2/3"
     public TMP_Text finalTimeText;
     public TMP_Text finalBestLapText;
+    public TMP_Text resultListText;        // daftar urutan finish (boleh multi-baris)
+
+    [Header("Warna Judul")]
+    public Color winColor = new Color(1f, 0.84f, 0f);        // emas
+    public Color podiumColor = new Color(0.75f, 0.85f, 1f);  // perak kebiruan
+    public Color loseColor = new Color(1f, 0.4f, 0.3f);      // merah
 
     [Header("Pengaturan")]
     public string mainMenuSceneName = "DemoScene";
@@ -98,6 +108,43 @@ public class RaceUIManager : MonoBehaviour
     {
         if (finishPanel != null) finishPanel.SetActive(true);
 
+        AICarController[] aiCars = FindObjectsByType<AICarController>(FindObjectsSortMode.None);
+        int totalRacers = 1 + aiCars.Length;
+        int pos = (lapManager != null && lapManager.finishPosition > 0) ? lapManager.finishPosition : 1;
+
+        // --- Judul + kalimat sesuai hasil ---
+        string title;
+        string subtitle;
+        Color color;
+
+        if (pos == 1)
+        {
+            title = "YOU WIN!";
+            subtitle = "Kamu juara 1. Mantap!";
+            color = winColor;
+        }
+        else if (pos <= 3 && pos < totalRacers)
+        {
+            title = "PODIUM!";
+            subtitle = "Posisi " + pos + ". Sedikit lagi untuk juara 1!";
+            color = podiumColor;
+        }
+        else
+        {
+            title = (pos == totalRacers) ? "KALAH" : "FINISH";
+            subtitle = "Kamu finis di posisi " + pos + ". Coba lagi, pasti bisa lebih cepat!";
+            color = loseColor;
+        }
+
+        if (finishTitleText != null)
+        {
+            finishTitleText.text = title;
+            finishTitleText.color = color;
+        }
+        if (finishSubtitleText != null) finishSubtitleText.text = subtitle;
+        if (finalPositionText != null) finalPositionText.text = "Posisi " + pos + "/" + totalRacers;
+
+        // --- Waktu dan best lap ---
         if (raceManager != null)
         {
             if (finalTimeText != null)
@@ -109,6 +156,32 @@ public class RaceUIManager : MonoBehaviour
                     ? "Best Lap: --:--.--"
                     : "Best Lap: " + raceManager.FormatTime(raceManager.bestLapTime);
             }
+        }
+
+        // --- Daftar urutan finish ---
+        if (resultListText != null && raceManager != null)
+        {
+            string list = "";
+            for (int i = 0; i < raceManager.finishOrder.Count; i++)
+            {
+                string name = raceManager.finishOrder[i];
+                string line = (i + 1) + ". " + name;
+
+                // sorot baris pemain
+                if (name == "Kamu")
+                    line = "<color=#FFD700>" + line + "</color>";
+
+                list += line + "\n";
+            }
+
+            // AI yang belum sempat finish
+            foreach (var ai in aiCars)
+            {
+                if (ai != null && !ai.finished)
+                    list += "-  " + ai.racerName + " (belum finish)\n";
+            }
+
+            resultListText.text = list;
         }
 
         Time.timeScale = 0f;
