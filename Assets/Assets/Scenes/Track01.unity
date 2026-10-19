@@ -9357,7 +9357,7 @@ PrefabInstance:
       objectReference: {fileID: 1666184730}
     - target: {fileID: 8090540410121838938, guid: c8697ebc2828355448e66fdb90373c7a, type: 3}
       propertyPath: totalLaps
-      value: 1
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 8090540410121838938, guid: c8697ebc2828355448e66fdb90373c7a, type: 3}
       propertyPath: raceManager
@@ -15698,7 +15698,7 @@ Transform:
   m_GameObject: {fileID: 640755349}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.98922837, z: -0, w: -0.14638084}
-  m_LocalPosition: {x: 94.73, y: 2.21, z: 258.06}
+  m_LocalPosition: {x: 96.8, y: 2.21, z: 259.43}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
